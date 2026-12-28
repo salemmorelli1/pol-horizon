@@ -5,6 +5,7 @@ import os
 import sys
 from pathlib import Path
 
+from controller_smoke import controller
 from playwright.sync_api import Page, expect, sync_playwright
 
 SITE = Path(__file__).resolve().parents[1] / "dist/site/index.html"
@@ -50,11 +51,15 @@ def check_controller(page: Page) -> None:
     button(page, 1)
     expect(page.locator("#modal")).not_to_be_visible()
     page.evaluate("window.pads[1].mapping=''")
-    expect(page.locator("#connected")).to_be_hidden()
+    tick(page)
+    expect(page.locator("#connected")).to_be_visible()
     page.click("#controls")
-    expect(page.locator("#padState")).to_contain_text("without standard mapping")
+    expect(page.locator("#padState")).to_contain_text("Raw gamepad")
+    page.click("#padConfigure")
+    expect(page.locator("#padPanel")).to_be_visible()
     page.keyboard.press("Escape")
     page.evaluate("window.pads=[]")
+    expect(page.locator("#connected")).to_be_hidden()
 
 
 def check_export(page: Page, domain: str) -> None:
@@ -148,6 +153,7 @@ def smoke(url: str) -> None:
         assert not errors, errors
         check_dashboard(page)
         assert not errors, errors
+        controller(browser.new_page(), url)
         browser.close()
     print(f"Verified {url} — map, forecasts, exports, emulated gamepad and 8 viewport sizes.")
 

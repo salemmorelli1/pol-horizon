@@ -290,33 +290,36 @@
   const pads = {
     idle: "Connect a gamepad and press a button while this tab is active.",
     active: "A standard gamepad is connected.",
-    unmapped:
-      "Gamepad detected without standard mapping. Use a keyboard or a standard-mapped pad.",
+    nintendo: "Nintendo Switch Pro connected. Press − to adjust the bindings.",
+    raw: "Raw gamepad input detected. Check the button and stick bindings before exploring.",
   };
   function controls() {
     dialogBox(
       "Controls",
-      `<p id="padState">${pads[padStatus]}</p><h3>Mouse and touch</h3>
- <p>Drag the map to pan. Scroll or pinch to zoom. Right-drag or Shift-drag to rotate and tilt. Click a sector to inspect it, then use Focus sector to center it.</p>
+      `<p id="padState">${pads[padStatus]}</p>
+ <button id="padConfigure" type="button">Controller settings</button>
+ <h3>Mouse and touch</h3>
+ <p>Drag to pan. Scroll or pinch to zoom. Right-drag or Shift-drag to rotate and tilt. Select a sector and use Focus sector to center it.</p>
  ${table(
-   ["Action", "Keyboard", "Xbox / PlayStation"],
+   ["Action", "Keyboard", "Switch Pro", "Xbox / PS"],
    [
-     ["Pan", "W A S D", "Left stick"],
-     ["Rotate / tilt", "Q E / I K", "Right stick"],
-     ["Zoom", "− / +", "D-pad ↑ ↓"],
-     ["Hour", "← →", "LT RT / L2 R2"],
-     ["Sector", "[ ]", "LB RB / L1 R1 or D-pad ← →"],
-     ["Focus", "F", "A / Cross"],
-     ["Reset", "R", "B / Circle"],
-     ["Play or pause", "Space", "X / Square"],
-     ["Change domain", "M", "Y / Triangle"],
-     ["2D / 3D", "T", "Use map toolbar"],
-     ["North up", "N", "Use compass"],
-     ["Controls", "?", "Menu / Options"],
+     ["Pan", "W A S D", "Left stick", "Left stick"],
+     ["Rotate / tilt", "Q E / I K", "Right stick", "Right stick"],
+     ["Zoom", "− / +", "D-pad ↑ ↓", "D-pad ↑ ↓"],
+     ["Hour", "← →", "ZL / ZR", "LT RT / L2 R2"],
+     ["Sector", "[ ]", "L / R", "LB RB / L1 R1"],
+     ["Focus", "F", "A", "A / Cross"],
+     ["Reset", "R", "B", "B / Circle"],
+     ["Play / pause", "Space", "Y", "X / Square"],
+     ["Domain", "M", "X", "Y / Triangle"],
+     ["2D / 3D", "T", "R3", "R3"],
+     ["North up", "N", "L3", "L3"],
+     ["Controls", "?", "+", "Menu"],
    ],
  )}
- <p>Press Escape or B / Circle to close a dialog. Gamepad controls use the browser’s standard mapping. Availability depends on the browser, controller and operating system.</p>`,
+ <p>D-pad left and right also change sectors. Press − to configure the controller, or B / Circle or Escape to close this guide.</p>`,
     );
+    $("padConfigure").onclick = pad.open;
   }
   function download() {
     const rows = [
@@ -428,7 +431,14 @@
     k: () => map.camera(0, 0, 0, -5),
   };
   document.addEventListener("keydown", (e) => {
-    if (dialog.open || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (
+      dialog.open ||
+      $("padPanel")?.open ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey
+    )
+      return;
     const key = e.key.toLowerCase();
     if (e.target.tagName === "INPUT" && key.startsWith("arrow")) return;
     if (key === " " && e.target.matches("button,a")) return;
@@ -444,18 +454,68 @@
     if (e.target === dialog) dialog.close();
   };
   render();
-  window.listenForGamepad({
-    ...command,
-    mode: switchMode,
-    cycle,
-    step,
-    toggle,
-    camera: (...args) => map.camera(...args),
-    inDialog: () => dialog.open,
-    status: (type) => {
-      padStatus = type;
-      $("connected").hidden = type !== "active";
-      if ($("padState")) $("padState").textContent = pads[type];
+
+  const pad = window.dashboardPad({
+    key: "pol-horizon",
+    title: "POL Horizon",
+    pause,
+    dialog,
+    tip: "The left stick pans the map. Use the right stick to rotate or tilt. Press + for all shortcuts.",
+    axes: {
+      horizontal: "Left → pan right",
+      vertical: "Left ↓ pan down",
+      turn: "Right → rotate",
+      scroll: "Right ↓ tilt",
+    },
+    actions: {
+      ok: "Focus sector",
+      back: "Reset / close",
+      top: "Switch domain",
+      left: "Play / pause",
+      prev: "Previous sector",
+      next: "Next sector",
+      before: "Previous hour",
+      after: "Next hour",
+      up: "Zoom in",
+      down: "Zoom out",
+      west: "Previous sector",
+      east: "Next sector",
+      l3: "North up",
+      r3: "2D / 3D",
+    },
+    status(connected, nintendo, standard) {
+      padStatus = !connected
+        ? "idle"
+        : !standard
+          ? "raw"
+          : nintendo
+            ? "nintendo"
+            : "active";
+      $("connected").hidden = !connected;
+      $("controls").title = "Controls · " + pads[padStatus];
+      if ($("padState")) $("padState").textContent = pads[padStatus];
+    },
+    frame({ tap, down, x, y, rx, ry, dt, repeat }) {
+      if (tap("help")) return controls();
+      const zoom = Number(down("up")) - Number(down("down"));
+      if (x || y || rx || ry || zoom)
+        map.camera(
+          x * dt * 410,
+          y * dt * 410,
+          rx * dt * 1.65,
+          -ry * dt * 52,
+          Math.exp(dt * zoom * 0.84),
+        );
+      if (tap("prev") || tap("west")) cycle(-1);
+      if (tap("next") || tap("east")) cycle(1);
+      if (tap("ok")) command.focus();
+      if (tap("back")) command.reset();
+      if (tap("left")) toggle();
+      if (tap("top")) switchMode();
+      if (tap("l3")) command.north();
+      if (tap("r3")) command.tilt();
+      const delta = Number(down("after")) - Number(down("before"));
+      if (repeat(delta, 115)) step(delta);
     },
   });
 })();
