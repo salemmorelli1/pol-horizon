@@ -53,14 +53,15 @@ def for_domain(data: Dataset, domain: Domain, settings: Settings) -> dict[str, A
         for m, lo, hi in zip(future.total, future.total_low, future.total_high, strict=True)
     ]
     first = min(t for t, _, _, _ in data.rows)
+    exposures = [int(value) for value in model.exposure]
     return {
         "sectors": sectors,
         "total": totals,
         "validation": validation,
         "completeHours": len(hours),
         "missingHours": int((origin - first).total_seconds() / 3600) - len(hours),
-        "minExposure": int(model.exposure.min()),
-        "maxExposure": int(model.exposure.max()),
+        "minExposure": min(exposures),
+        "maxExposure": max(exposures),
     }
 
 

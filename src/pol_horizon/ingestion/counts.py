@@ -93,13 +93,15 @@ def load_csv(path: Path) -> Dataset:
     if not rows:
         raise ValueError("Empty count file.")
     with duckdb.connect(":memory:", config={"threads": 1}) as con:
-        con.execute("SET TimeZone='UTC'")
-        # Pass validated column lists as parameters. File content is never SQL.
+        # All input stamps are already verified as UTC. Store the UTC wall time and
+        # restore its explicit UTC marker on return, avoiding a platform timezone lookup.
+        columns = list(map(list, zip(*rows, strict=True)))
+        columns[0] = [r[0].replace(tzinfo=None) for r in rows]
         con.execute(
-            """CREATE TABLE series AS SELECT unnest(?::TIMESTAMPTZ[]) AS stamp,
+            """CREATE TABLE series AS SELECT unnest(?::TIMESTAMP[]) AS stamp,
             unnest(?::VARCHAR[]) AS domain,unnest(?::VARCHAR[]) AS sector,
             unnest(?::INTEGER[]) AS n""",
-            list(map(list, zip(*rows, strict=True))),
+            columns,
         )
         if con.execute("""SELECT 1 FROM series GROUP BY stamp,domain,sector
                        HAVING min(n)<>max(n) LIMIT 1""").fetchone():
@@ -107,4 +109,6 @@ def load_csv(path: Path) -> Dataset:
         unique = con.execute(
             "SELECT DISTINCT * FROM series ORDER BY stamp,domain,sector"
         ).fetchall()
-    return Dataset([(t.astimezone(UTC), d, s, n) for t, d, s, n in unique], len(rows) - len(unique))
+    return Dataset(
+        [(t.replace(tzinfo=UTC), d, s, n) for t, d, s, n in unique], len(rows) - len(unique)
+    )

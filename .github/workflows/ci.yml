@@ -1,0 +1,95 @@
+name: Verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install ".[dev]"
+      - run: python -m pytest -q
+      - if: matrix.python == '3.12'
+        run: |
+          ruff format --check .
+          ruff check .
+          mypy src
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Use Git Bash from outside the checkout
+        shell: bash
+        run: |
+          repo="$PWD"
+          cd "$HOME"
+          bash "$repo/scripts/06-pol-horizon.sh" setup
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - run: docker compose up --build --wait --wait-timeout 90
+      - run: |
+          curl --fail --silent http://127.0.0.1:8006/healthz
+          curl --fail --silent 'http://127.0.0.1:8006/api/forecast?domain=aviation&hour=72' | python -c 'import json,sys; d=json.load(sys.stdin); assert len(d["sectors"])==7 and d["timestamp_utc"]=="2026-12-23T23:00:00Z"'
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: |
+          python -m pip install ".[browser]"
+          python -m playwright install --with-deps chromium
+          python scripts/build_pages.py
+      - name: Exercise the offline dashboard and the installed application in Chromium
+        run: |
+          python scripts/browser_smoke.py
+          pol-horizon serve &
+          pid=$!
+          trap 'kill "$pid"' EXIT
+          curl --silent --fail --retry 8 --retry-connrefused --retry-delay 1 http://127.0.0.1:8006/healthz
+          python scripts/browser_smoke.py http://127.0.0.1:8006/
+      - uses: actions/upload-artifact@v6
+        with:
+          name: verified-dashboard
+          path: dist/site/
+          if-no-files-found: error
+          include-hidden-files: true
+      - name: Exercise the public dashboard if the release matches
+        if: github.repository == 'salemmorelli1/pol-horizon' && github.ref == 'refs/heads/main'
+        run: |
+          git fetch --depth 1 origin gh-pages
+          for file in dist/site/*; do
+            if [[ "$(git rev-parse "FETCH_HEAD:${file##*/}")" != "$(git hash-object "$file")" ]]; then
+              echo "The public version differs. Test again after deploying the new dashboard."
+              exit 0
+            fi
+          done
+          python scripts/browser_smoke.py https://salemmorelli1.github.io/pol-horizon/
