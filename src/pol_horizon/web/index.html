@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta
+      name="description"
+      content="Explore 72 hours of Bayesian traffic forecasts in a synthetic coastal region. Switch between maritime and aviation activity, scrub the forecast, and inspect the model."
+    />
+    <meta name="theme-color" content="#09121c" />
+    <title>POL Horizon · Traffic forecast</title>
+    <link rel="icon" href="./mark.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./style.css" />
+    <script defer src="./snapshot.js"></script>
+    <script defer src="./coast.js"></script>
+    <script defer src="./controller.js"></script>
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="./mark.svg" width="37" height="37" alt="" />
+        <h1>POL <span>HORIZON</span></h1>
+      </div>
+      <nav aria-label="Transport domain">
+        <button id="maritime" aria-pressed="true">
+          <i data-icon="ship"></i> Maritime
+        </button>
+        <button id="aviation" aria-pressed="false">
+          <i data-icon="plane"></i> Aviation
+        </button>
+      </nav>
+      <div class="actions">
+        <button id="report" title="Model report" aria-label="Model report">
+          <i data-icon="report"></i><span>Model report</span>
+        </button>
+        <button id="controls" title="Controls" aria-label="Controls">
+          <i data-icon="pad"></i><span>Controls</span
+          ><b id="connected" hidden></b>
+        </button>
+        <a
+          class="code"
+          href="https://github.com/salemmorelli1/pol-horizon"
+          title="Source on GitHub"
+          aria-label="Source on GitHub"
+          target="_blank"
+          rel="noopener noreferrer"
+          ><i data-icon="code"></i
+        ></a>
+      </div>
+    </header>
+    <main>
+      <section id="map" aria-label="Interactive traffic map">
+        <canvas
+          id="coast"
+          tabindex="0"
+          aria-label="Meridian Bay. Drag to pan and scroll to zoom. Use the sector list for the same forecast values."
+        ></canvas>
+        <div class="mapTitle">
+          <div class="eyebrow">
+            <span id="source"></span> <b>·</b> 72-hour forecast
+          </div>
+          <h2>Meridian Bay</h2>
+        </div>
+        <div class="mapTools">
+          <button id="north" title="Point north (N)" aria-label="Point north">
+            <span>N</span
+            ><svg width="20" height="22" viewBox="0 0 24 24">
+              <path fill="#5be5dc" d="M12 1 6 13l6-2Z" />
+              <path fill="#b9ecff" d="M12 1v10l6 2Z" />
+              <path fill="#64899e" d="m6 13 6 10 6-10-6 2Z" />
+            </svg>
+          </button>
+          <div>
+            <button id="in" title="Zoom in (+)" aria-label="Zoom in">
+              <i data-icon="plus"></i>
+            </button>
+            <button id="out" title="Zoom out (-)" aria-label="Zoom out">
+              <i data-icon="minus"></i>
+            </button>
+          </div>
+          <button
+            id="tilt"
+            aria-label="Toggle 2D and 3D"
+            title="Switch projection (T)"
+          >
+            2D
+          </button>
+          <button id="reset" title="Reset map (R)" aria-label="Reset map">
+            <i data-icon="center"></i>
+          </button>
+        </div>
+        <div class="legend">
+          <div class="legendTitle">
+            Chance of reaching capacity
+            <button aria-label="How to read the map" id="mapHelp">
+              <i data-icon="info"></i>
+            </button>
+          </div>
+          <div class="scale">
+            <span><b></b>&lt;25%</span><span><b></b>25–49%</span
+            ><span><b></b>50–74%</span><span><b></b>≥75%</span>
+          </div>
+        </div>
+        <button
+          id="focus"
+          aria-label="Center selected sector"
+          title="Center selected sector (F)"
+        >
+          <i data-icon="locate"></i><span>Focus sector</span>
+        </button>
+        <div id="tip" hidden></div>
+      </section>
+      <aside>
+        <section class="detail">
+          <div class="row">
+            <div class="eyebrow" id="detailTag">Sector forecast</div>
+            <div class="prevnext">
+              <button
+                id="previous"
+                aria-label="Previous sector"
+                title="Previous sector"
+              >
+                <i data-icon="left"></i></button
+              ><button id="next" aria-label="Next sector" title="Next sector">
+                <i data-icon="right"></i>
+              </button>
+            </div>
+          </div>
+          <div class="nameRow">
+            <h2 id="sectorName"></h2>
+            <span id="code"></span>
+          </div>
+          <div class="metrics">
+            <div>
+              <span>Expected traffic</span>
+              <div><strong id="mean"></strong> <span id="unit">/ h</span></div>
+            </div>
+            <div>
+              <span>90% interval</span>
+              <div id="interval"></div>
+            </div>
+            <div>
+              <span>Share</span>
+              <div id="share"></div>
+            </div>
+          </div>
+          <div class="row risk">
+            <div><b></b><span id="riskLabel"></span></div>
+            <strong id="probability"></strong>
+          </div>
+          <div class="chartHead row">
+            <span>Hourly outlook</span>
+            <div id="band"><b></b>90% range</div>
+          </div>
+          <div id="chartBox">
+            <svg
+              id="chart"
+              viewBox="0 0 320 109"
+              role="img"
+              aria-label="Expected traffic with predictive range"
+            ></svg>
+            <div id="hover" hidden></div>
+          </div>
+        </section>
+        <section class="sectors">
+          <div class="row listHead">
+            <h3>All sectors <span>7</span></h3>
+            <button
+              id="sort"
+              aria-label="Change sector sort"
+              title="Change sector sort"
+            >
+              <i data-icon="sort"></i><span>Traffic</span>
+            </button>
+          </div>
+          <div id="list" aria-label="Sector forecasts"></div>
+        </section>
+      </aside>
+      <section class="timeline" aria-label="Forecast timeline">
+        <div class="timeSide">
+          <div class="transport">
+            <button id="back" title="Previous hour" aria-label="Previous hour">
+              <i data-icon="stepLeft"></i></button
+            ><button id="play" title="Play forecast" aria-label="Play forecast">
+              <i data-icon="play"></i></button
+            ><button id="forward" title="Next hour" aria-label="Next hour">
+              <i data-icon="stepRight"></i>
+            </button>
+          </div>
+          <div>
+            <div id="stamp"></div>
+            <div id="time"></div>
+          </div>
+        </div>
+        <div class="scrub">
+          <div class="trackTop">
+            <div class="eyebrow">Forecast horizon <span id="lead"></span></div>
+            <div id="totalTitle">Total traffic</div>
+          </div>
+          <div class="bartrack">
+            <div id="bars" aria-hidden="true"></div>
+            <div id="pointer"></div>
+            <input
+              id="hour"
+              type="range"
+              aria-label="Forecast hour"
+              min="1"
+              max="72"
+              step="1"
+              value="9"
+            />
+          </div>
+          <div class="labels" aria-hidden="true">
+            <span>+1h</span><span>+12h</span><span>+24h</span><span>+36h</span
+            ><span>+48h</span><span>+60h</span><span>+72h</span>
+          </div>
+        </div>
+        <div class="totalBox">
+          <div>
+            <div class="eyebrow">Region total</div>
+            <div><strong id="total"></strong> <span>/ h</span></div>
+            <div id="totalRange"></div>
+          </div>
+          <button
+            aria-label="Download 72-hour CSV"
+            id="export"
+            title="Download 72-hour CSV"
+          >
+            <i data-icon="download"></i>
+          </button>
+        </div>
+      </section>
+    </main>
+    <dialog id="modal" aria-labelledby="title">
+      <div class="modalHead row">
+        <div>
+          <div class="eyebrow">POL Horizon</div>
+          <h2 id="title"></h2>
+        </div>
+        <button id="close" aria-label="Close"><i data-icon="close"></i></button>
+      </div>
+      <div id="body"></div>
+    </dialog>
+    <div id="status" role="status" class="sr"></div>
+    <noscript>Enable JavaScript to display the forecast.</noscript>
+  </body>
+</html>
