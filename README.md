@@ -15,7 +15,11 @@ Which parts of a busy coastal region are likely to reach capacity over the next 
 3. Press **Play** or drag the timeline. The bars show total expected movements for the region. Each column shows a sector mean, and its color indicates the chance of reaching capacity.
 4. Switch to **Aviation**, sort by probability and open **Model report**. Download the CSV to inspect all 504 sector-hours in this domain.
 
-Mouse, touch, keyboard and standard-mapped gamepads work in the browser. Connect a controller and press a button while the tab is active. The left stick pans, the right stick rotates and tilts, the triggers change hours, and the bumpers select sectors. See the [full control guide](docs/controls.md).
+## Nintendo Switch Pro
+
+Pair the controller or use a USB data cable. Open the dashboard, focus the tab, then press and release a button. Press **+** for the [control guide](docs/controls.md) or **−** to check the live inputs and adjust bindings.
+
+Pan with the left stick, rotate or tilt with the right stick and zoom with the D-pad. Use **L / R** to change sectors, **ZL / ZR** to step through the 72 forecast hours and **A** to focus a sector. Press **X** to switch domains and **Y** to play or pause. Mouse, touch, keyboard and standard Xbox and PlayStation layouts remain available.
 
 ## Run on Windows with Git Bash
 
