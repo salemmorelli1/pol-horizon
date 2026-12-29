@@ -1088,3 +1088,322 @@ dialog::backdrop {
     margin-bottom: 7px;
   }
 }
+
+/* Controller shortcuts, setup and input monitor */
+#padConfigure {
+  padding: 9px 14px;
+  margin-block: 12px 4px;
+  background: #143b45;
+  color: #86ece1;
+  border: 1px solid #367075;
+  border-radius: 7px;
+  font-weight: 600;
+}
+#padConfigure:hover {
+  border-color: currentColor;
+}
+.padfocus {
+  outline: 3px solid #5fe3cd !important;
+  outline-offset: 2px;
+  scroll-margin: 14px;
+  z-index: 14;
+  position: relative;
+}
+#padPanel {
+  --mint: #5fe3cd;
+  --sub: #b3c9d9;
+  --rule: #375262;
+  --key: #98e2ff;
+  color-scheme: dark;
+  width: min(610px, 94vw);
+  max-height: min(90dvh, 830px);
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  color: #eff8ff;
+  background: linear-gradient(145deg, #152f33, #0b1c24 55%, #0a161e);
+  border: 1px solid #467284;
+  border-radius: 13px;
+  box-shadow: 0 26px 95px #000b;
+}
+#padPanel::backdrop {
+  background: #020e13c9;
+  backdrop-filter: blur(6px);
+}
+.padHead,
+.padMonitor,
+.padTools,
+#padCapture {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.padHead {
+  position: sticky;
+  top: 0;
+  z-index: 17;
+  padding: 17px 23px;
+  background: #10252b;
+  border-bottom: 1px solid var(--rule);
+}
+.padEyebrow {
+  font:
+    650 10px/1.4 "Segoe UI",
+    sans-serif;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: var(--key);
+}
+#padTitle {
+  font:
+    650 26px/1.15 system-ui,
+    sans-serif;
+  letter-spacing: 0;
+  margin: 3px 0 0;
+}
+.padBody {
+  padding: 19px 23px 23px;
+}
+.padMonitor {
+  background: #07161d99;
+  border: 1px solid #83c5b134;
+  border-radius: 9px;
+  padding: 15px 19px;
+  text-align: center;
+}
+#padPanel strong {
+  font-size: 15px;
+  color: var(--mint);
+}
+#padReading {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  color: var(--sub);
+  margin-top: 3px;
+}
+.padStick {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  position: relative;
+  flex: none;
+  border: 1px solid #829ca0;
+  background: radial-gradient(
+    circle,
+    #162d32 0 25%,
+    #365456 26% 28%,
+    #09181f 31%
+  );
+  box-shadow: inset 0 0 0 3px #152e36;
+}
+.padStick i {
+  position: absolute;
+  top: calc(50% - 6px);
+  left: calc(50% - 6px);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--mint);
+  box-shadow: 0 0 10px #79dfc988;
+}
+#padPanel p {
+  color: var(--sub);
+  font:
+    14px/1.45 "Segoe UI",
+    Arial,
+    sans-serif;
+  margin: 12px 0;
+}
+#padPanel p:last-child {
+  margin-bottom: 0;
+}
+#padPanel h3 {
+  font:
+    650 18px/1.15 system-ui,
+    sans-serif;
+  margin: 22px 0 0;
+  color: var(--key);
+}
+.padOptions,
+#padMap {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.padOptions {
+  gap: 16px;
+  margin-block: 17px 12px;
+}
+.padOptions label {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.padOptions output {
+  float: right;
+  color: var(--mint);
+}
+#padPanel button,
+#padPanel select {
+  background: #152e36;
+  border: 1px solid #486165;
+  border-radius: 6px;
+  color: #eff8ff;
+  cursor: pointer;
+  min-height: 39px;
+  padding: 8px 12px;
+  font:
+    600 14px/1.25 "Segoe UI",
+    Arial,
+    sans-serif;
+  scroll-margin-block: 101px 18px;
+}
+#padPanel input,
+#padPanel select {
+  margin-top: 6px;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--mint);
+  height: 39px;
+  scroll-margin-block: 100px 12px;
+}
+#padPanel input {
+  padding: 0;
+  margin-inline: 0;
+}
+#padPanel .padTools button {
+  flex: 1;
+}
+#padPanel button:disabled,
+#padPanel select:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+#padPanel #padDone {
+  color: var(--key);
+  border-color: #508daa;
+}
+#padMap button {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  justify-items: start;
+  align-items: center;
+  text-align: left;
+  padding: 8px;
+  gap: 7px;
+  min-height: 46px;
+  font-size: 13px;
+}
+#padMap kbd {
+  display: inline-grid;
+  place-items: center;
+  background: #09181f;
+  min-width: 28px;
+  min-height: 27px;
+  border-radius: 14px;
+  color: var(--key);
+  font:
+    600 12px/1.15 "Segoe UI",
+    sans-serif;
+  padding: 3px 5px;
+  white-space: nowrap;
+  border: 1px solid #7ba4b969;
+}
+#padMap small {
+  font: 12px/1.2 monospace;
+  color: var(--sub);
+  letter-spacing: 0;
+  text-transform: none;
+}
+#padPanel button:enabled:hover,
+#padPanel .padHeld {
+  color: var(--mint);
+  border-color: var(--mint);
+  background: #203f43;
+}
+#padCapture {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  background: #142e32;
+  color: var(--mint);
+  padding: 18px;
+  border-top: 1px solid var(--mint);
+}
+@media (max-width: 640px) {
+  .padHead,
+  .padBody {
+    padding: 15px;
+  }
+  .padMonitor {
+    padding: 11px 9px;
+    gap: 6px;
+  }
+  .padStick {
+    width: 40px;
+    height: 40px;
+  }
+  #padTitle {
+    font-size: 25px;
+  }
+  #padName {
+    font-size: 14px;
+  }
+  #padReading {
+    font-size: 12px;
+  }
+}
+@media (max-width: 485px) {
+  #padMap,
+  .padOptions {
+    grid-template-columns: 1fr;
+  }
+  .padOptions {
+    gap: 11px;
+  }
+  .padTools {
+    gap: 7px;
+  }
+  #padPanel .padTools button {
+    font-size: 13px;
+    padding: 7px;
+  }
+}
+
+#padPanel [hidden],
+#padKeys[hidden] {
+  display: none !important;
+}
+#padPanel {
+  margin: auto;
+  line-height: 1.4;
+}
+#padPanel #padTitle,
+#padPanel label {
+  color: #eff8ff;
+}
+#padPanel select {
+  appearance: auto;
+}
+#padPanel .padOptions label {
+  display: block;
+  min-width: 0;
+}
+#padPanel input[type="range"] {
+  appearance: auto;
+  background: transparent;
+}
+#padPanel button {
+  height: auto;
+  white-space: normal;
+}
+#padPanel .padHead #padDone {
+  width: auto;
+}
+#padPanel .padHead #padDone:focus {
+  outline-offset: 3px;
+}
